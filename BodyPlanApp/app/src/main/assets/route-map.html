@@ -22,7 +22,8 @@ function sizeContainer(){
   container.style.height=window.innerHeight+'px';
 }
 sizeContainer();
-const map=L.map('map',{zoomControl:true}).setView([35,105],4);
+const START=[35,105],START_ZOOM=4;
+const map=L.map('map',{zoomControl:true}).setView(START,START_ZOOM);
 function resizeMap(){sizeContainer();map.invalidateSize({animate:false});}
 let tileFailed=false;
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{

@@ -123,6 +123,7 @@ class WellnessViewModel : ViewModel() {
     fun saveTarget(target: NutritionTarget, onSaved: () -> Unit) = task("nutrition-target", "date=${target.targetDate}") {
         api.nutritionTarget(target).check()
         onSaved()
+        notice = "营养目标已保存"
         nutrition = api.nutritionDay(date).required()
         if (date == todayDate()) todayNutrition = nutrition
     }

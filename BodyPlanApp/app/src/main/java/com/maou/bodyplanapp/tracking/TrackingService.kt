@@ -31,6 +31,8 @@ class TrackingService : Service(), LocationListener {
     private var lastPersist = 0L
     private val locations by lazy { getSystemService(LocationManager::class.java) }
     private var timer: Job? = null
+    private var simJob: Job? = null
+    private var simDistanceM = 0.0
     private var listening = false
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,6 +52,7 @@ class TrackingService : Service(), LocationListener {
                             liveClientId = run.clientRecordId
                             foreground(run)
                             RunRepository.save(this@TrackingService, run)
+                            simDistanceM = 0.0
                             if (run.outdoor) listen()
                             lastTick = SystemClock.elapsedRealtime()
                             startTimer()
@@ -195,14 +198,43 @@ class TrackingService : Service(), LocationListener {
 
     @Suppress("MissingPermission")
     private fun listen() {
-        check(ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { "缺少精确定位权限" }
         stopLocation()
+        if (SimulatedTrack.isEnabled(this)) {
+            startSimulation()
+            listening = true
+            return
+        }
+        check(ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { "缺少精确定位权限" }
         check(locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) { "请开启系统定位服务" }
         locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, this)
         listening = true
     }
 
+    /**
+     * 虚拟定位：开跑前若在运动页打开了“虚拟定位”，就由本机按 2 秒间隔喂点，
+     * 点位仍要经过 [onLocationChanged] 的精度、去抖、断点与分段处理。
+     */
+    private fun startSimulation() {
+        simJob?.cancel()
+        simJob = scope.launch {
+            var first = true
+            while (isActive) {
+                delay(if (first) 400 else 2000)
+                first = false
+                try {
+                    simDistanceM += SimulatedTrack.SPEED_MPS * 2.0
+                    onLocationChanged(SimulatedTrack.locationAt(simDistanceM))
+                } catch (exception: Exception) {
+                    Log.e("BodyPlan", "scenario=sport-simulated userId=${current?.userId} clientRecordId=${current?.clientRecordId}", exception)
+                    break
+                }
+            }
+        }
+    }
+
     private fun stopLocation() {
+        simJob?.cancel()
+        simJob = null
         if (listening) locations.removeUpdates(this)
         listening = false
     }

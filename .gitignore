@@ -16,3 +16,11 @@ BodyPlanApi/logs/
 *.iws
 *.ipr
 .vscode/
+
+# === 论文与答辩材料的中间产物 ===
+doc/thesis/_*/
+doc/thesis/_*
+doc/thesis/preview/
+doc/thesis/preview-template/
+doc/thesis/__pycache__/
+*.pyc

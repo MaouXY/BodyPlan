@@ -61,6 +61,7 @@ fun SportScreen(vm: WellnessViewModel, userId: Long) {
     var confirmEnd by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var pendingResume by remember { mutableStateOf<LocalRun?>(null) }
+    var virtualLocation by remember { mutableStateOf(SimulatedTrack.isEnabled(context)) }
     val ownerSessions = sessions.filter { it.userId == userId }
     val active = ownerSessions.firstOrNull { it.active }
     val local = ownerSessions.firstOrNull { it.clientRecordId == selectedId }
@@ -114,7 +115,8 @@ fun SportScreen(vm: WellnessViewModel, userId: Long) {
         if (outdoor && paceEnabled && (pace == null || pace > 3600)) { RunRepository.problem.value = "请设置有效目标配速"; return }
         val run = LocalRun(userId, UUID.randomUUID().toString(), sport, if (sport == "STRENGTH") "STRENGTH" else mode,
             if (outdoor) target else null, if (outdoor) pace else null, outdoor && autoFinish && target != null,
-            System.currentTimeMillis(), simulated = Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("sdk_gphone"))
+            System.currentTimeMillis(),
+            simulated = virtualLocation || Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("sdk_gphone"))
         selectedId = run.clientRecordId
         uploadError = null
         history = false
@@ -277,11 +279,26 @@ fun SportScreen(vm: WellnessViewModel, userId: Long) {
                 AppIconButton(Icons.Outlined.DateRange, "运动记录") { history = true; vm.loadSports() }
                 AppIconButton(Icons.Outlined.Settings, "运动目标", onClick = ::showSettings)
             }
-            if (outdoor) RouteMap(emptyList(), "prepare", false, Modifier.weight(1f).fillMaxWidth())
+            if (outdoor) RouteMap(emptyList(), "prepare", false, Modifier.weight(1f).fillMaxWidth(),
+                previewCenter = if (virtualLocation) SimulatedTrack.ORIGIN_LAT to SimulatedTrack.ORIGIN_LON else null)
             else Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.FavoriteBorder, null, Modifier.size(96.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (outdoor) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("虚拟定位", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (virtualLocation) "已开启：电脑或模拟器没有 GPS 时，用模拟轨迹演示跑步"
+                            else "电脑或模拟器无法定位时可开启，轨迹由本机模拟生成",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = virtualLocation, onCheckedChange = {
+                        virtualLocation = it
+                        SimulatedTrack.setEnabled(context, it)
+                    }, modifier = Modifier.semantics { contentDescription = "虚拟定位" })
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (outdoor && target != null) "${String.format(Locale.ROOT, "%.1f", target / 1000.0)} 公里" else "自由运动", style = MaterialTheme.typography.headlineSmall)

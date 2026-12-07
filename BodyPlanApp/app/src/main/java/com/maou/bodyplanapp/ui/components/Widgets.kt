@@ -75,9 +75,10 @@ fun AppIconButton(icon: ImageVector, label: String, enabled: Boolean = true, onC
 
 @Composable
 fun NumberField(label: String, value: String, onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier, suffix: String? = null) {
+    modifier: Modifier = Modifier, suffix: String? = null, integerOnly: Boolean = false) {
     OutlinedTextField(
-        value = value, onValueChange = { input -> onValueChange(input.filter { it.isDigit() || it == '.' }) },
+        value = value,
+        onValueChange = { input -> onValueChange(input.filter { it.isDigit() || (!integerOnly && it == '.') }) },
         label = { Text(label) }, suffix = suffix?.let { { Text(it) } }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = modifier.fillMaxWidth(),
     )

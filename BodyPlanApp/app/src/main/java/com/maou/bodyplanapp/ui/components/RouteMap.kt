@@ -25,7 +25,8 @@ import com.maou.bodyplanapp.data.RoutePoint
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun RouteMap(points: List<RoutePoint>, sessionKey: String, finished: Boolean, modifier: Modifier = Modifier) {
+fun RouteMap(points: List<RoutePoint>, sessionKey: String, finished: Boolean, modifier: Modifier = Modifier,
+             previewCenter: Pair<Double, Double>? = null) {
     var web by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
     var renderedKey by remember { mutableStateOf<String?>(null) }
@@ -84,7 +85,13 @@ fun RouteMap(points: List<RoutePoint>, sessionKey: String, finished: Boolean, mo
                 val html = context.assets.open("route-map.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val css = context.assets.open("leaflet/leaflet.css").bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val js = context.assets.open("leaflet/leaflet.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
-                loadDataWithBaseURL("https://appassets.androidplatform.net/", html.replace("/* LEAFLET_CSS */", css).replace("/* LEAFLET_JS */", js),
+                // 虚拟定位开启时，未开始运动前就把地图对到模拟起点，避免只看到全国缩略图
+                val start = previewCenter?.let { (lat, lon) ->
+                    "const START=[$lat,$lon],START_ZOOM=16;"
+                } ?: "const START=[35,105],START_ZOOM=4;"
+                loadDataWithBaseURL("https://appassets.androidplatform.net/",
+                    html.replace("/* LEAFLET_CSS */", css).replace("/* LEAFLET_JS */", js)
+                        .replace("const START=[35,105],START_ZOOM=4;", start),
                     "text/html", "UTF-8", null)
                 web = this
             }
